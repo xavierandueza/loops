@@ -71,6 +71,8 @@ herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$PWD" --label loops-pr
 herdr agent start <agent-name> --kind pi --pane <pane-id> -- --session-id loops-pr-{owner}-{repo}-{number}
 ```
 
+`pi` can be stock Pi or Pi-Bolt. If `pi --version` identifies Pi-Bolt, `--herdr-pi` is added before `--session-id`. Without it, Pi-Bolt reports itself to Herdr as `pi-bolt` and `herdr agent start --kind pi` fails with `expected pi, detected pi-bolt`. Stock Pi rejects the flag. The check runs the `pi` on the watcher's `PATH`, so an alias defined only in an interactive shell is not detected.
+
 Later dispatches target the same live agent by its deterministic Herdr name:
 ```
 herdr agent prompt <agent-name> "/skill:address-pr-comments <structured prompt>"

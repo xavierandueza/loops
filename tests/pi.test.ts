@@ -93,6 +93,7 @@ describe('invokePi', () => {
         status: 1,
         stderr: JSON.stringify({ error: { code: 'agent_not_found', message: 'not found' } }),
       } as ReturnType<typeof spawnSync>)
+      .mockReturnValueOnce({ status: 0, stdout: '1.12.0\n' } as ReturnType<typeof spawnSync>)
       .mockReturnValueOnce({
         status: 0,
         stdout: JSON.stringify({
@@ -107,13 +108,13 @@ describe('invokePi', () => {
     await invokePi('loops-pr-42-a1b2c3d4', 'loops-pr-acme-myapp-42', 'address-pr-comments', 'Fix', '/repo');
 
     expect(spawnSync).toHaveBeenNthCalledWith(
-      4,
+      5,
       'herdr',
       ['pane', 'send-text', 'w1:p2', '\x1b[200~/skill:address-pr-comments Fix\x1b[201~'],
       { cwd: '/repo', encoding: 'utf8' },
     );
     expect(spawnSync).toHaveBeenNthCalledWith(
-      5,
+      6,
       'herdr',
       ['agent', 'send-keys', 'loops-pr-42-a1b2c3d4', 'ctrl+enter'],
       { cwd: '/repo', encoding: 'utf8' },
@@ -154,6 +155,7 @@ describe('invokePi', () => {
       ['agent', 'prompt', 'loops-pr-42-a1b2c3d4', '/skill:address-pr-comments Fix the thing'],
       { cwd: '/repo', encoding: 'utf8' },
     );
+    expect(spawnSync).not.toHaveBeenCalledWith('pi', expect.anything(), expect.anything());
   });
 
   it('creates a Herdr tab and Pi agent when the named agent does not exist', async () => {
@@ -163,6 +165,7 @@ describe('invokePi', () => {
         status: 1,
         stderr: JSON.stringify({ error: { code: 'agent_not_found', message: 'not found' } }),
       } as ReturnType<typeof spawnSync>)
+      .mockReturnValueOnce({ status: 0, stdout: '1.12.0\n' } as ReturnType<typeof spawnSync>)
       .mockReturnValueOnce({
         status: 0,
         stdout: JSON.stringify({
@@ -183,7 +186,7 @@ describe('invokePi', () => {
     );
 
     expect(spawnSync).toHaveBeenNthCalledWith(
-      2,
+      3,
       'herdr',
       [
         'tab',
@@ -199,7 +202,7 @@ describe('invokePi', () => {
       { cwd: '/repo', encoding: 'utf8' },
     );
     expect(spawnSync).toHaveBeenNthCalledWith(
-      3,
+      4,
       'herdr',
       [
         'agent',
@@ -216,9 +219,55 @@ describe('invokePi', () => {
       { cwd: '/repo', encoding: 'utf8' },
     );
     expect(spawnSync).toHaveBeenNthCalledWith(
-      4,
+      5,
       'herdr',
       ['agent', 'prompt', 'loops-pr-42-a1b2c3d4', '/skill:address-pr-comments Fix the thing'],
+      { cwd: '/repo', encoding: 'utf8' },
+    );
+  });
+
+  it.each([
+    { pi: 'Pi-Bolt', version: { status: 0, stdout: 'Pi-Bolt 1.7.3, Pi 1.11.0\n' }, extraArgs: ['--herdr-pi'] },
+    { pi: 'stock Pi', version: { status: 0, stdout: '1.12.0\n' }, extraArgs: [] },
+    { pi: 'a failing version check', version: { status: 1, stdout: 'Pi-Bolt' }, extraArgs: [] },
+    { pi: 'an unavailable version check', version: { status: null, stdout: null, error: new Error('ENOENT') }, extraArgs: [] },
+  ])('starts the agent with the arguments supported by $pi', async ({ version, extraArgs }) => {
+    vi.stubEnv('HERDR_WORKSPACE_ID', 'w1');
+    vi.mocked(spawnSync)
+      .mockReturnValueOnce({
+        status: 1,
+        stderr: JSON.stringify({ error: { code: 'agent_not_found', message: 'not found' } }),
+      } as ReturnType<typeof spawnSync>)
+      .mockReturnValueOnce(version as ReturnType<typeof spawnSync>)
+      .mockReturnValueOnce({
+        status: 0,
+        stdout: JSON.stringify({
+          result: {
+            tab: { tab_id: 'w1:t2' },
+            root_pane: { pane_id: 'w1:p2' },
+          },
+        }),
+      } as ReturnType<typeof spawnSync>);
+
+    await invokePi('loops-pr-42-a1b2c3d4', 'loops-pr-acme-myapp-42', 'address-pr-comments', 'Fix', '/repo');
+
+    expect(spawnSync).toHaveBeenNthCalledWith(2, 'pi', ['--version'], { cwd: '/repo', encoding: 'utf8' });
+    expect(spawnSync).toHaveBeenNthCalledWith(
+      4,
+      'herdr',
+      [
+        'agent',
+        'start',
+        'loops-pr-42-a1b2c3d4',
+        '--kind',
+        'pi',
+        '--pane',
+        'w1:p2',
+        '--',
+        ...extraArgs,
+        '--session-id',
+        'loops-pr-acme-myapp-42',
+      ],
       { cwd: '/repo', encoding: 'utf8' },
     );
   });
@@ -230,6 +279,7 @@ describe('invokePi', () => {
         status: 1,
         stderr: JSON.stringify({ error: { code: 'agent_not_found', message: 'not found' } }),
       } as ReturnType<typeof spawnSync>)
+      .mockReturnValueOnce({ status: 0, stdout: '1.12.0\n' } as ReturnType<typeof spawnSync>)
       .mockReturnValueOnce({
         status: 0,
         stdout: JSON.stringify({
@@ -256,7 +306,7 @@ describe('invokePi', () => {
     ).rejects.toThrow('start failed');
 
     expect(spawnSync).toHaveBeenNthCalledWith(
-      4,
+      5,
       'herdr',
       ['tab', 'close', 'w1:t2'],
       { cwd: '/repo', encoding: 'utf8' },
@@ -270,6 +320,7 @@ describe('invokePi', () => {
         status: 1,
         stderr: JSON.stringify({ error: { code: 'agent_not_found', message: 'not found' } }),
       } as ReturnType<typeof spawnSync>)
+      .mockReturnValueOnce({ status: 0, stdout: '1.12.0\n' } as ReturnType<typeof spawnSync>)
       .mockReturnValueOnce({
         status: 0,
         stdout: JSON.stringify({
@@ -297,7 +348,7 @@ describe('invokePi', () => {
     ).rejects.toThrow('prompt failed');
 
     expect(spawnSync).toHaveBeenNthCalledWith(
-      5,
+      6,
       'herdr',
       ['tab', 'close', 'w1:t2'],
       { cwd: '/repo', encoding: 'utf8' },

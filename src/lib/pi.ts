@@ -130,6 +130,11 @@ export const invokePi: InvokePi = async (agentName, sessionId, skillName, prompt
       throw new Error('HERDR_WORKSPACE_ID is required to create a Pi agent');
     }
 
+    // Herdr's `pi` kind rejects Pi-Bolt unless it gets this flag, which stock Pi rejects as unknown.
+    const versionResult = spawnSync('pi', ['--version'], { cwd, encoding: 'utf8' });
+    const isPiBolt = versionResult.status === 0 && versionResult.stdout.startsWith('Pi-Bolt');
+    const piBoltArgs = isPiBolt ? ['--herdr-pi'] : [];
+
     const tabResult = spawnSync(
       'herdr',
       [
@@ -166,6 +171,7 @@ export const invokePi: InvokePi = async (agentName, sessionId, skillName, prompt
         '--pane',
         paneId,
         '--',
+        ...piBoltArgs,
         '--session-id',
         sessionId,
       ],
